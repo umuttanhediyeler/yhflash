@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Yabancılar Hukuku Flashcards</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Babel for in-browser JSX compilation -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+      body {
+        font-family: 'Inter', sans-serif;
+        background-color: #f1f5f9;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .perspective-1000 {
+        perspective: 1000px;
+      }
+      .backface-hidden {
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+      }
+      .rotate-y-180 {
+        transform: rotateY(180deg);
+      }
+      .preserve-3d {
+        transform-style: preserve-3d;
+      }
+      /* Hide scrollbar for clean UI */
+      .no-scrollbar::-webkit-scrollbar {
+        display: none;
+      }
+      .no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+      }
+    </style>
+    <script type="importmap">
+{
+  "imports": {
+    "react": "https://esm.sh/react@18.2.0?dev",
+    "react-dom/client": "https://esm.sh/react-dom@18.2.0/client?dev",
+    "framer-motion": "https://esm.sh/framer-motion@10.16.4?external=react,react-dom",
+    "lucide-react": "https://esm.sh/lucide-react@0.292.0?external=react",
+    "react-dom/": "https://esm.sh/react-dom@^19.2.3/",
+    "react/": "https://esm.sh/react@^19.2.3/"
+  }
+}
+</script>
+  </head>
+  <body>
+    <div id="root"></div>
+
+    <script type="text/babel" data-type="module">
+      import React, { useState, useEffect, useCallback } from 'react';
+      import { createRoot } from 'react-dom/client';
+      import { motion } from 'framer-motion';
+      import { ArrowLeft, ArrowRight, Shuffle, RotateCw, Repeat, BookOpen } from 'lucide-react';
+
+      // --- CONSTANTS ---
+      const APP_TITLE = "Yabancılar Hukuku";
+      const APP_SUBTITLE = "Flashcard Çalışma Seti";
+
+      const RAW_CSV_DATA = `Yabancılar Hukuku'na göre 'yabancı' kimdir?,Türkiye Cumhuriyeti devleti ile vatandaşlık bağı bulunmayan kişidir.
+Hiçbir devletle vatandaşlık bağı olmayan kişiye ne denir ve kendisine hangi belge verilir?,Vatansız denir ve 'Vatansız Kişi Kimlik Belgesi' verilir.
+'Vatansız Kişi Kimlik Belgesi'nin hukuki niteliği nedir?,Bu belge aynı zamanda ikamet izni yerine geçer.
+"Türkiye'nin coğrafi kısıtlaması nedeniyle, Avrupa'da meydana gelen olaylar yüzünden Türkiye'ye sığınan kişiye hangi statü verilir?",Mülteci statüsü verilir.
+Avrupa dışındaki ülkelerde meydana gelen olaylar nedeniyle Türkiye'ye sığınan kişiye hangi statü verilir?,Şartlı Mülteci statüsü verilir.
+Mülteci veya şartlı mülteci olamayan ancak ülkesine dönerse ciddi tehditle karşılaşacak kişilere verilen koruma statüsü nedir?,İkincil Koruma statüsüdür.
+Suriye'den gelenler gibi kitlesel akın hallerinde sağlanan acil ve geçici koruma statüsünün adı nedir?,Geçici Koruma statüsüdür.
+"Geçici Koruma statüsündeki kişilere verilen kimlik belgesi, ikamet izni yerine geçer mi?","Hayır, ikamet izni yerine geçmez ancak Türkiye'de kalış hakkı sağlar."
+Doğumla Türk vatandaşı olup çıkma izniyle vatandaşlıktan çıkan kişilere ne denir?,Mavi Kartlılar denir.
+Mavi Kartlıların yararlanamadığı üç temel hak nedir?,"Seçme-seçilme hakkı, askerlik hizmeti ve muafen araç ithali hakkı."
+Anayasa'nın 16. maddesine göre yabancıların temel hak ve hürriyetleri hangi koşullarla sınırlanabilir?,Milletlerarası hukuka uygun olarak kanunla sınırlanabilir.
+"Bir hakkın yabancıya tanınmasının, o yabancının ülkesinde de Türk vatandaşlarına aynı hakkın tanınması şartına bağlanması ilkesine ne ad verilir?",Karşılıklılık (Mütekabiliyet) ilkesi denir.
+"Bir devlete tanınan en avantajlı hakların, başka bir devlet vatandaşına da uygulanmasını sağlayan ilke nedir?",En Çok Gözetilen Ulus Kaydı ilkesidir.
+Bir devletin Türk vatandaşlarına yönelik hak ihlaline karşı aynı şekilde karşılık verilmesi hangi ilkeye dayanır?,Mukabele-i Bilmisil (Misilleme) ilkesine dayanır.
+Yabancıların Türkiye'ye giriş yapabilmesi için temel kural nedir?,Geçerli bir pasaport ve vize (veya vize muafiyeti) ile giriş yapmaları gerekir.
+"Pasaportu olmadan Türkiye'ye gelen bir Türk vatandaşı, vatandaşlığını ispatlarsa ülkeye kabul edilmek zorunda mıdır?","Evet, Anayasa'nın 23. maddesi uyarınca ülkeye kabul edilmek zorundadır."
+"Türkiye vizesi, 180 gün içinde en fazla ne kadar kalış hakkı sağlar?",Toplamda en fazla 90 gün kalış hakkı sağlar.
+Çalışma izni olan bir yabancının Türkiye'ye giriş için ayrıca vize alması gerekir mi?,"Hayır, çalışma izni olanlar vizeden muaftır."
+Türkiye'ye giriş yasağı kimler tarafından konulabilir?,Göç İdaresi Genel Müdürlüğü veya Valilikler tarafından konulabilir.
+Türkiye'ye giriş yasağının süresi en fazla ne kadardır?,En fazla 5 yıldır.
+Hangi durumlarda giriş yasağı süresi 10 yıl daha uzatılabilir?,Kamu düzeni veya kamu güvenliği açısından ciddi tehdit oluşturma hallerinde uzatılabilir.
+Vize veya vize muafiyet süresinden fazla kalacak yabancıların alması gereken belge nedir?,İkamet İzni almaları zorunludur.
+"_____ izni, aynı zamanda ikamet izni yerine de geçer.",Çalışma İzni
+İkamet izninin devamlılığında 'kesinti' sayılan yurt dışında kalma süreleri nelerdir?,Bir yılda toplam 6 ayı veya son 5 yılda toplam 1 yılı aşan kalışlar kesinti sayılır.
+"Kısa dönem ikamet izni, genel olarak her defasında en fazla kaç yıl süreyle verilebilir?",En fazla 2 yıl süreyle verilebilir.
+Türkiye'de yatırım yapacak yabancılar ve KKTC vatandaşları için kısa dönem ikamet izni en fazla kaç yıl verilebilir?,En fazla 5 yıl verilebilir.
+Aile ikamet izni en fazla kaç yıl süreyle düzenlenebilir?,En fazla 3 yıl süreyle düzenlenebilir.
+"Aile ikamet izninin süresi, destekleyicinin _____ süresini aşamaz.",ikamet izni
+"Öğrenci ikamet izni, yabancı öğrencinin ailesine ikamet hakkı sağlar mı?","Hayır, ailesine ikamet izni alma hakkı sağlamaz."
+Süresiz nitelikteki uzun dönem ikamet iznini alabilmek için Türkiye'de kesintisiz kaç yıl ikamet etmek gerekir?,Kesintisiz 8 yıl ikamet etmek gerekir.
+"Mülteciler, şartlı mülteciler ve geçici koruma altındakiler uzun dönem ikamet iznine başvurabilir mi?","Hayır, bu statülerdeki kişiler uzun dönem ikamet izninden yararlanamaz."
+Çocuğun yüksek yararı veya sınır dışı edilememe gibi olağanüstü hallerde Valiliklerce verilen ikamet izni türü nedir?,İnsani İkamet İzni'dir.
+"İnsan ticareti mağdurlarına, iyileşme ve düşünme süresi için başlangıçta kaç gün süreli ikamet izni verilir?",30 gün süreli ikamet izni verilir.
+İnsan ticareti mağduru ikamet izninin toplam süresi en fazla ne kadar olabilir?,Toplamda 3 yılı geçemez.
+"Bir yabancının vize veya ikamet süresini en az kaç günden fazla aşması, sınır dışı edilme sebebi oluşturur?",10 günden fazla aşması sınır dışı sebebi oluşturur.
+"Uluslararası koruma başvuru sahibi veya statü sahibi kişiler, hangi hallerde sınır dışı edilebilir?",Sadece ülke için terör veya kamu güvenliği açısından tehlike oluşturduklarına dair ciddi emareler bulunduğunda sınır dışı edilebilirler.
+Bir yabancının gideceği ülkede ölüm cezası veya işkence görme riski varsa sınır dışı edilmesini engelleyen ilkenin adı nedir?,Geri Gönderme Yasağı (Non-refoulement) ilkesidir.
+Sınır dışı etme kararına karşı hangi mahkemeye ve ne kadar sürede başvurulmalıdır?,15 gün içinde İdare Mahkemesi'ne başvurulmalıdır.
+"İdare Mahkemesi, sınır dışı etme kararına karşı açılan davayı kaç gün içinde karara bağlar ve bu karar kesin midir?",15 gün içinde kesin olarak karara bağlar.
+"Sınır dışı kararına karşı dava açmak, kural olarak sınır dışı etme işlemini durdurur mu?","Evet, bazı terör ve kamu güvenliği halleri hariç, dava açmak işlemi durdurur."
+Kaçma ve kaybolma riski bulunan yabancıların tutulduğu idari gözetim süresi en fazla ne kadardır?,"6 aydır, bu süre en fazla 6 ay daha uzatılabilir."
+İdari gözetim kararına karşı hangi yargı merciine başvurulur?,Sulh Ceza Hâkimliğine başvurulur.
+Mülteci statüsü sahibi kişilere verilen ve pasaport yerine geçen belgenin adı nedir?,Seyahat Belgesi'dir.
+"Şartlı mülteciler, Türkiye'de hangi koşulla kalmaya devam ederler?",Güvenli bir üçüncü ülkeye yerleştirilinceye kadar kalırlar.
+Hangi uluslararası koruma statüsü sahipleri çalışma izninden muaftır?,Mülteci ve İkincil Koruma statüsü sahipleri muaftır (statü belgeleri çalışma izni yerine geçer).
+Şartlı mültecilerin Türkiye'de çalışabilmesi için ne gereklidir?,Çalışma izni almaları gereklidir.
+"Geçici koruma statüsü, kişiye doğrudan vatandaşlık hakkı sağlar mı?","Hayır, vatandaşlık hakkı sağlamaz."
+Yabancıların Türkiye'de çalışabilmesi için izni hangi bakanlıktan alması gerekir?,Çalışma ve Sosyal Güvenlik Bakanlığı'ndan alması gerekir.
+"Süreli çalışma izni, ilk başvuruda en fazla ne kadar süre için verilir?",En fazla 1 yıl için verilir.
+Kimler süresiz çalışma izni alabilir?,Türkiye'de uzun dönem ikamet izni olanlar veya en az 8 yıl yasal olarak çalışmış olanlar alabilir.
+Kendi adına ve hesabına çalışan yabancılara verilen çalışma izni türü nedir?,Bağımsız Çalışma İzni'dir.
+Nitelikli yabancı işgücüne verilen ve sahibine süresiz çalışma hakkı tanıyan özel iznin adı nedir?,Turkuaz Kart'tır.
+Turkuaz Kart'ın ilk kaç yılı geçiş süresi olarak kabul edilir?,İlk 3 yılı geçiş süresidir.
+Turkuaz Kart sahibinin eş ve ergin olmayan çocuklarına hangi hak sağlanır?,İkamet hakkı sağlanır.
+Türk soylular veya AB vatandaşları gibi gruplara daha kolay şartlarda verilen çalışma izni türü hangisidir?,İstisnai Çalışma İzni'dir.
+Yabancıların çalışmasına yasak olan mesleklere üç örnek veriniz.,"Diş hekimliği, eczacılık, veterinerlik, avukatlık, noterlik, özel güvenlik görevliliği. (Herhangi üçü geçerlidir)"
+Daha önce yasaklı olup artık yabancıların çalışmasına izin verilen sağlık meslekleri hangileridir?,Doktorluk ve hemşirelik.
+"Türk soylu yabancılar, avukatlık gibi normalde yabancılara yasak olan meslekleri yapabilirler mi?","Evet, güvenlik ve askeri alanlar hariç, yapabilirler."
+Günümüzde yabancı gerçek kişilerin Türkiye'de taşınmaz edinimi için karşılıklılık (mütekabiliyet) şartı aranmakta mıdır?,"Hayır, karşılıklılık şartı kaldırılmıştır."
+Yabancı bir gerçek kişinin Türkiye genelinde edinebileceği taşınmaz miktarının üst sınırı nedir?,Kişi başına 30 hektarı geçemez.
+"Yabancıların bir ilçede edinebilecekleri taşınmazların toplam alanı, o ilçe yüzölçümünün yüzde kaçını geçemez?",İlçe yüzölçümünün %10'unu geçemez.
+Türkiye'de arsa gibi yapısız bir taşınmaz alan yabancının kaç yıl içinde proje sunma zorunluluğu vardır?,2 yıl içinde proje sunmak zorundadır.
+Yabancı ülkelerde kurulmuş ticaret şirketleri Türkiye'de hangi koşulla taşınmaz edinebilir?,"Ancak özel kanunlarda (Petrol Kanunu, Turizm Teşvik Kanunu vb.) hüküm bulunması halinde edinebilirler."
+Yabancı dernek ve vakıflar Türkiye'de taşınmaz mal edinebilir mi?,"Hayır, edinemezler."
+Türkiye'de kurulan yabancı sermayeli şirketler neden Türk şirketi sayılarak serbestçe taşınmaz edinebilir?,Doğrudan Yabancı Yatırımlar Kanunu (DYYK) kapsamında oldukları için Türk şirketi sayılırlar.
+Bir yabancıya miras yoluyla yasal sınırları aşan veya yasaklı bölgede bir taşınmaz kalırsa ne olur?,Taşınmaz tasfiye edilerek bedeli mirasçıya ödenir.
+İran'dan bireysel olarak gelen ve ülkesinde zulüm göreceğini iddia eden bir kişiye hangi koruma statüsü verilebilir?,Avrupa dışından geldiği için Şartlı Mülteci statüsü verilebilir.
+"Şartlı mülteciler, Türkiye'de bulunan eş ve çocukları için aile ikamet izni başvurusunda 'destekleyici' olabilirler mi?","Hayır, olamazlar."
+Bir yabancı turistik vize ile Türkiye'ye gelip yasal olarak çalışabilir mi?,"Hayır, çalışamaz; çalışma izni alması gerekir."
+"İkamet izni, çalışma izni yerine geçer mi?","Hayır, geçmez. Ancak çalışma izni, ikamet izni yerine geçer."`;
+
+      // --- UTILS ---
+      const parseCSV = () => {
+        const lines = [];
+        let currentLine = '';
+        let insideQuote = false;
+
+        for (let i = 0; i < RAW_CSV_DATA.length; i++) {
+          const char = RAW_CSV_DATA[i];
+          if (char === '"') {
+            insideQuote = !insideQuote;
+            currentLine += char;
+          } else if (char === '\n' && !insideQuote) {
+            if (currentLine.trim()) lines.push(currentLine.trim());
+            currentLine = '';
+          } else {
+            currentLine += char;
+          }
+        }
+        if (currentLine.trim()) lines.push(currentLine.trim());
+
+        return lines.map((line, index) => {
+          const parts = [];
+          let currentPart = '';
+          let inQuote = false;
+          
+          for (let i = 0; i < line.length; i++) {
+              const char = line[i];
+              if (char === '"') {
+                  inQuote = !inQuote;
+                  continue; 
+              }
+              
+              if (char === ',' && !inQuote) {
+                  parts.push(currentPart.trim());
+                  currentPart = '';
+              } else {
+                  currentPart += char;
+              }
+          }
+          parts.push(currentPart.trim());
+
+          if (parts.length >= 2) {
+            return {
+              id: `card-${index}`,
+              question: parts[0],
+              answer: parts.slice(1).join(', ')
+            };
+          }
+          return null;
+        }).filter(card => card !== null);
+      };
+
+      // --- COMPONENTS ---
+
+      const Header = () => {
+        return (
+          <header className="w-full flex flex-col items-center justify-center py-6 px-4">
+            <div className="flex items-center gap-2 mb-1">
+              <div className="p-2 bg-indigo-600 rounded-lg text-white shadow-lg shadow-indigo-200">
+                <BookOpen size={24} />
+              </div>
+              <h1 className="text-2xl font-bold text-slate-800 tracking-tight">{APP_TITLE}</h1>
+            </div>
+            <p className="text-sm text-slate-500 font-medium">{APP_SUBTITLE}</p>
+          </header>
+        );
+      };
+
+      const ProgressBar = ({ current, total }) => {
+        const percentage = Math.round(((current + 1) / total) * 100);
+
+        return (
+          <div className="w-full max-w-md mx-auto px-6 mb-6">
+            <div className="flex justify-between text-xs font-semibold text-slate-400 mb-2 uppercase tracking-wide">
+              <span>İlerleme</span>
+              <span>{current + 1} / {total}</span>
+            </div>
+            <div className="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
+              <div 
+                className="bg-indigo-500 h-2 rounded-full transition-all duration-300 ease-out"
+                style={{ width: `${percentage}%` }}
+              />
+            </div>
+          </div>
+        );
+      };
+
+      const Controls = ({ onNext, onPrev, onShuffle, onReset, hasPrev, hasNext }) => {
+        return (
+          <div className="flex items-center justify-between w-full max-w-md mx-auto mt-8 px-4 gap-4">
+            <button
+              onClick={onPrev}
+              disabled={!hasPrev}
+              className={`p-4 rounded-full shadow-lg transition-all transform active:scale-95 flex items-center justify-center
+                ${hasPrev 
+                  ? 'bg-white text-slate-700 hover:bg-slate-50 border border-slate-200' 
+                  : 'bg-slate-100 text-slate-300 cursor-not-allowed'}`}
+              aria-label="Önceki Kart"
+            >
+              <ArrowLeft size={24} />
+            </button>
+
+            <div className="flex gap-3">
+              <button
+                onClick={onShuffle}
+                className="p-3 bg-indigo-100 text-indigo-600 rounded-xl hover:bg-indigo-200 transition-colors shadow-sm active:scale-95"
+                title="Karıştır"
+                aria-label="Kartları Karıştır"
+              >
+                <Shuffle size={20} />
+              </button>
+              <button
+                onClick={onReset}
+                className="p-3 bg-slate-200 text-slate-600 rounded-xl hover:bg-slate-300 transition-colors shadow-sm active:scale-95"
+                title="Başa Dön"
+                aria-label="Sıfırla"
+              >
+                <RotateCw size={20} />
+              </button>
+            </div>
+
+            <button
+              onClick={onNext}
+              disabled={!hasNext}
+              className={`p-4 rounded-full shadow-lg transition-all transform active:scale-95 flex items-center justify-center
+                ${hasNext 
+                  ? 'bg-indigo-600 text-white hover:bg-indigo-700 border-transparent shadow-indigo-200' 
+                  : 'bg-slate-100 text-slate-300 cursor-not-allowed'}`}
+              aria-label="Sonraki Kart"
+            >
+              <ArrowRight size={24} />
+            </button>
+          </div>
+        );
+      };
+
+      const FlashcardComponent = ({ data, isFlipped, onFlip }) => {
+        return (
+          <div 
+            className="relative w-full max-w-md h-[400px] cursor-pointer perspective-1000 mx-auto"
+            onClick={onFlip}
+          >
+            <motion.div
+              className="w-full h-full relative preserve-3d"
+              initial={false}
+              animate={{ rotateY: isFlipped ? 180 : 0 }}
+              // Improved smooth transition
+              transition={{ duration: 0.6, type: "spring", stiffness: 180, damping: 20 }}
+            >
+              {/* Front Face */}
+              <div 
+                className="absolute inset-0 w-full h-full bg-white rounded-2xl shadow-xl border border-slate-200 p-8 flex flex-col items-center justify-center backface-hidden"
+              >
+                <div className="absolute top-4 right-4 text-slate-300">
+                  <Repeat size={20} />
+                </div>
+                <div className="flex flex-col items-center text-center space-y-4">
+                  <span className="text-xs font-bold tracking-widest text-slate-400 uppercase">Soru</span>
+                  <h2 className="text-xl md:text-2xl font-semibold text-slate-800 leading-relaxed select-none">
+                    {data.question}
+                  </h2>
+                </div>
+                <div className="absolute bottom-6 text-slate-400 text-sm animate-pulse">
+                  Cevabı gör
+                </div>
+              </div>
+
+              {/* Back Face */}
+              <div 
+                className="absolute inset-0 w-full h-full bg-slate-800 rounded-2xl shadow-xl p-8 flex flex-col items-center justify-center rotate-y-180 backface-hidden"
+              >
+                <div className="flex flex-col items-center text-center space-y-4">
+                  <span className="text-xs font-bold tracking-widest text-slate-400 uppercase">Cevap</span>
+                  <p className="text-lg md:text-xl font-medium text-white leading-relaxed select-none">
+                    {data.answer}
+                  </p>
+                </div>
+              </div>
+            </motion.div>
+          </div>
+        );
+      };
+
+      // --- APP ---
+
+      const App = () => {
+        const [cards, setCards] = useState([]);
+        const [currentIndex, setCurrentIndex] = useState(0);
+        const [isFlipped, setIsFlipped] = useState(false);
+        const [loading, setLoading] = useState(true);
+
+        useEffect(() => {
+          const data = parseCSV();
+          setCards(data);
+          setLoading(false);
+        }, []);
+
+        useEffect(() => {
+          const handleKeyDown = (e) => {
+            if (e.key === 'ArrowRight' || e.key === ' ') {
+              handleNext();
+            } else if (e.key === 'ArrowLeft') {
+              handlePrev();
+            } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+              handleFlip();
+            }
+          };
+          window.addEventListener('keydown', handleKeyDown);
+          return () => window.removeEventListener('keydown', handleKeyDown);
+        }, [currentIndex, isFlipped, cards.length]);
+
+        const handleFlip = useCallback(() => {
+          setIsFlipped((prev) => !prev);
+        }, []);
+
+        const handleNext = useCallback(() => {
+          if (currentIndex < cards.length - 1) {
+            setIsFlipped(false);
+            setTimeout(() => setCurrentIndex((prev) => prev + 1), 150);
+          }
+        }, [currentIndex, cards.length]);
+
+        const handlePrev = useCallback(() => {
+          if (currentIndex > 0) {
+            setIsFlipped(false);
+            setTimeout(() => setCurrentIndex((prev) => prev - 1), 150);
+          }
+        }, [currentIndex]);
+
+        const handleShuffle = useCallback(() => {
+          setIsFlipped(false);
+          setTimeout(() => {
+            setCards((prevCards) => {
+              const shuffled = [...prevCards];
+              for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+              }
+              return shuffled;
+            });
+            setCurrentIndex(0);
+          }, 200);
+        }, []);
+
+        const handleReset = useCallback(() => {
+          setIsFlipped(false);
+          setTimeout(() => {
+              const data = parseCSV();
+              setCards(data);
+              setCurrentIndex(0);
+          }, 200);
+        }, []);
+
+        if (loading) {
+          return (
+            <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
+            </div>
+          );
+        }
+
+        if (cards.length === 0) {
+          return (
+            <div className="min-h-screen flex flex-col items-center justify-center p-4 text-center">
+              <h2 className="text-xl font-bold text-slate-800">Veri Bulunamadı</h2>
+              <p className="text-slate-500 mt-2">Lütfen CSV verisini kontrol ediniz.</p>
+            </div>
+          );
+        }
+
+        return (
+          <div className="min-h-screen bg-slate-50 text-slate-800 font-sans selection:bg-indigo-100 selection:text-indigo-800 flex flex-col">
+            <div className="flex-grow flex flex-col max-w-3xl mx-auto w-full pb-8">
+              
+              <Header />
+
+              <ProgressBar current={currentIndex} total={cards.length} />
+
+              <main className="flex-grow flex flex-col items-center justify-center px-4 md:px-0 perspective-1000">
+                <FlashcardComponent 
+                  data={cards[currentIndex]} 
+                  isFlipped={isFlipped} 
+                  onFlip={handleFlip} 
+                />
+              </main>
+
+              <Controls 
+                onNext={handleNext}
+                onPrev={handlePrev}
+                onShuffle={handleShuffle}
+                onReset={handleReset}
+                hasPrev={currentIndex > 0}
+                hasNext={currentIndex < cards.length - 1}
+              />
+
+              <div className="text-center mt-6 text-slate-400 text-xs px-4">
+                  <p>Kartı çevirmek için üzerine tıklayın. Yön tuşları ile gezinebilirsiniz.</p>
+              </div>
+            </div>
+          </div>
+        );
+      };
+
+      const root = createRoot(document.getElementById('root'));
+      root.render(<App />);
+    </script>
+  </body>
+</html>
